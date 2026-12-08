@@ -1,0 +1,24 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "noticias-do-dia",
+	"main": "worker/index.js",
+	"compatibility_date": "2026-01-01",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"triggers": {
+		"crons": [
+			"*/30 * * * *"
+		]
+	},
+	"kv_namespaces": [
+		{
+			"binding": "NEWS_KV",
+			// Crie o namespace com: npx wrangler kv namespace create NEWS_KV
+			// e cole o "id" gerado abaixo:
+			"id": "1430b6a2192647f2b3dfabff0efc2e0a",
+			"remote": true
+		}
+	]
+}

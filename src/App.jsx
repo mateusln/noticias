@@ -8,7 +8,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(30);
 
   useEffect(() => {
-    fetch(`./news.json?t=${Date.now()}`)
+    fetch(`./api/news.json?t=${Date.now()}`)
       .then((r) => {
         if (!r.ok) throw new Error('Falha ao carregar notícias');
         return r.json();

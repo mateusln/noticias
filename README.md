@@ -1,22 +1,42 @@
 # Notícias do dia
 
-Agregador estático: GitHub Actions coleta RSS a cada 30 min → `public/news.json` → site React (Vite) no Cloudflare Pages.
+Agregador de notícias sem servidor próprio e sem GitHub Actions: um **Cloudflare Worker** coleta feeds RSS via **Cron Trigger** a cada 30 min, grava o JSON no **Cloudflare KV** e serve o site React (Vite) via **Workers Static Assets**.
 
 ## Rodar local
+
+### Modo Vite (mais rápido para editar o frontend)
 ```bash
 npm install
 npm run fetch   # gera public/news.json
-npm run dev
+npm run dev     # serve public/news.json em /api/news.json
 ```
 
-## Publicar (custo zero)
-1. Crie um repositório **público** no GitHub e suba o projeto.
-2. Em *Settings → Actions → General → Workflow permissions*, marque **Read and write**.
-3. Cloudflare Pages → *Create project* → conecte o repositório. Build: `npm run build`, saída: `dist`.
-4. Aba *Actions* → execute `update-news` manualmente uma vez. A partir daí roda sozinho.
-5. Em *Custom domains* do Pages, aponte o seu domínio.
+### Modo Cloudflare Worker (testa KV + Cron localmente)
+```bash
+npm run dev:worker
+# Em outro terminal, dispare o cron manualmente:
+curl "http://localhost:8787/__scheduled?cron=*/30+*+*+*+*"
+```
+
+## Publicar no Cloudflare Workers (custo zero)
+1. Instale as dependências e faça login na sua conta Cloudflare:
+   ```bash
+   npm install
+   npx wrangler login
+   ```
+2. Crie o namespace KV:
+   ```bash
+   npx wrangler kv namespace create NEWS_KV
+   ```
+3. Copie o `id` exibido no terminal e cole em `wrangler.jsonc` no lugar de `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
+4. Faça o build e o deploy:
+   ```bash
+   npm run deploy
+   ```
+5. *(Opcional)* No painel da Cloudflare (*Workers & Pages → noticias-do-dia → Settings → Domains & Routes*), aponte o seu domínio personalizado. Se antes você usava Cloudflare Pages no mesmo domínio, remova o domínio do Pages antes de adicioná-lo no Worker.
+6. *(Opcional)* Você também pode conectar o repositório GitHub em *Workers & Pages → Settings → Build* (Build: `npm run build`, Deploy: `npx wrangler deploy`) para deploys automáticos a cada push no código.
 
 ## Ajustes
-- Feeds: `FEEDS` em `scripts/fetch-news.js` (confira se as URLs ainda funcionam).
-- Agrupamento: `SIMILARITY` (menor = junta mais títulos). Janela: `MAX_AGE_HOURS`.
-- Ranking de "Destaques": nº de portais cobrindo + posição no feed + recência.
+- Feeds, similaridade (`SIMILARITY`) e janela (`MAX_AGE_HOURS`): `lib/news.js`.
+- Intervalo de atualização (`crons`): `wrangler.jsonc` (padrão: `*/30 * * * *`, a cada 30 minutos).
+- Endpoint da API e lógica do cron: `worker/index.js`.

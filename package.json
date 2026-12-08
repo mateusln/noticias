@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "fetch": "node scripts/fetch-news.js"
+    "fetch": "node scripts/fetch-news.js",
+    "dev:worker": "vite build && wrangler dev --test-scheduled",
+    "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -14,7 +16,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "rss-parser": "^3.13.0",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "wrangler": "^4.171.0"
   }
 }
