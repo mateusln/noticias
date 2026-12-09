@@ -6,7 +6,6 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "fetch": "node scripts/fetch-news.js",
     "dev:worker": "vite build && wrangler dev --test-scheduled",
     "deploy": "vite build && wrangler deploy"
   },
