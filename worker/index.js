@@ -219,7 +219,7 @@ async function refreshNews(env) {
 const json = (body, status = 200) =>
   new Response(body, {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' },
   });
 
 export default {
@@ -228,7 +228,8 @@ export default {
   },
 
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/api/news.json') {
+    const { pathname } = new URL(request.url);
+    if (pathname !== '/api/news.json' && pathname !== '/news.json') {
       return env.ASSETS.fetch(request);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
