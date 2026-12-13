@@ -21,7 +21,35 @@ const FEEDS = [
 const PER_FEED = 100;
 const MAX_AGE_HOURS = 24;
 const SIMILARITY = 0.13;
-const KV_KEY = 'news';
+const KV_KEY = 'news:v2';
+const MAX_STORIES = 150;
+const MIN_PER_CATEGORY = 25;
+
+export const CATEGORIES = ['brasil', 'mundo', 'economia', 'cultura', 'esportes'];
+
+const URL_RULES = [
+  ['esportes', /\/(esportes?|futebol|basquete|tenis|volei|automobilismo|olimpiadas?|mma|ufc|nba|nfl)(\/|$)|ge\.globo\.com|lance\.com\.br|espn\.com/i],
+  ['cultura', /\/(cultura|ilustrada|pop-arte|entretenimento|musica|cinema|televisao|tv-e-famosos|famosos|splash|diversao|artes?|livros?|literatura|teatro|series|gastronomia)(\/|$)|gshow\.globo\.com|omelete\.com/i],
+  ['mundo', /\/(mundo|internacional|international|exterior|america-latina|europa|eua|asia|oriente-medio)(\/|$)/i],
+  ['economia', /\/(economia|mercado|financas|empresas|negocios|agronegocio|investimentos|dinheiro)(\/|$)|valor\.globo\.com|infomoney\.com|exame\.com/i],
+  ['brasil', /\/(brasil|nacional|politica|poder|cotidiano|cidades?|justica|governo|congresso|republica|seguranca|saude|educacao|sp|rj|mg|df|ba|rs|pr|pe|ce|sc|go|pa|am|ma|es)(\/|$)/i],
+];
+
+const TAG_RULES = [
+  ['esportes', /\b(esportes?|futebol|basquete|volei|tenis|formula 1|f1|olimpiadas?|mma|ufc|nba|nfl|libertadores|brasileirao|selecao|automobilismo|surf|skate)\b/],
+  ['cultura', /\b(cultura|entretenimento|ilustrada|pop & arte|pop e arte|musica|cinema|televisao|tv|series|famosos|celebridades|artes?|literatura|livros?|teatro|shows?|streaming|gastronomia|moda|comportamento|estilo)\b/],
+  ['mundo', /\b(mundo|internacional|exterior|geopolitica|global|eua|estados unidos|europa|asia|africa|oriente medio|america latina)\b/],
+  ['economia', /\b(economia|mercados?|financas|empresas|negocios|agronegocio|agro|investimentos|impostos?|trabalho|emprego|carreira|imoveis|energia|infraestrutura|varejo|industria)\b/],
+  ['brasil', /\b(brasil|nacional|politica|poder|cotidiano|cidades?|justica|governo|congresso|senado|camara|stf|seguranca|policia|saude|educacao|meio ambiente|eleicoes|republica|direito|sociedade)\b/],
+];
+
+const KEYWORD_RULES = [
+  ['esportes', /\b(futebol|brasileirao|libertadores|champions|copa do mundo|selecao brasileira|neymar|vini jr|vinicius junior|ancelotti|flamengo|palmeiras|corinthians|sao paulo fc|santos fc|botafogo|fluminense|vasco|gremio|atletico-mg|cruzeiro|gols|goleiro|goleada|treinador|campeonato|torneio|rodada|placar|estadio|maracana|nba|nfl|formula 1|f1|verstappen|hamilton|tenis|roland garros|wimbledon|ufc|mma|olimpiada|olimpiadas|medalha|atleta|atletas|volei|basquete|handebol|natacao|ginastica|surf|skate|fifa|cbf|conmebol)\b/g],
+  ['cultura', /\b(cinema|filme|filmes|oscar|cannes|serie|series|netflix|hbo|disney\+|prime video|globoplay|novela|bbb|big brother|musica|album|cantor|cantora|banda|shows?|turne|rock in rio|lollapalooza|carnaval|livro|livros|escritor|escritora|literatura|bienal|teatro|museu|exposicao|artista|pintura|fotografia|quadrinhos|anime|manga|videogame|games|grammy|emmy|celebridade|famosos|ator|atriz|elenco|estreia|bilheteria|streaming|podcast)\b/g],
+  ['mundo', /\b(eua|estados unidos|trump|biden|casa branca|pentagono|washington|nova york|europa|uniao europeia|ucrania|russia|putin|zelensky|china|xi jinping|pequim|israel|gaza|hamas|libano|ira|teera|oriente medio|onu|otan|franca|macron|alemanha|reino unido|londres|espanha|italia|portugal|argentina|milei|venezuela|maduro|mexico|canada|japao|toquio|coreia do sul|coreia do norte|india|australia|papa|vaticano|ataque aereo|cessar-fogo|embaixada|diplomacia|sancoes)\b/g],
+  ['economia', /\b(economia|pib|inflacao|ipca|selic|juros|banco central|copom|dolar|cambio|ibovespa|bolsa de valores|b3|mercado financeiro|petrobras|itau|bradesco|banco do brasil|nubank|btg|lucro|prejuizo|balanco|faturamento|receita federal|imposto de renda|reforma tributaria|arcabouco fiscal|deficit|superavit|divida publica|salario minimo|desemprego|caged|ibge|inss|fgts|exportacao|importacao|agronegocio|safra|petroleo|combustivel|gasolina|criptomoeda|bitcoin|startup|fusao|aquisicao)\b/g],
+  ['brasil', /\b(lula|bolsonaro|stf|supremo|alexandre de moraes|congresso|senado|camara dos deputados|planalto|ministerio|ministro|governador|prefeito|prefeitura|deputado|senador|policia federal|pf|pgr|tcu|tse|eleicoes|eleicao|sus|enem|mec|ibama|anvisa|anatel|aneel|sao paulo|rio de janeiro|brasilia|minas gerais|bahia|rio grande do sul|parana|pernambuco|ceara|amazonas|amazonia|nordeste|sudeste|brasileiro|brasileiros)\b/g],
+];
 
 const STOP = new Set(
   'para como mais pelo pela pelos pelas sobre entre apos ainda depois contra desde sem sob essa esse esta este isso aquele tambem sera serao foram seus suas dele dela mesmo quando onde porque quem qual quais diz dizem deve devem pode podem veja entenda'.split(' ')
@@ -64,6 +92,23 @@ const extractLink = (block) =>
       /<link[^>]+href=["']([^"']+)["']/i.exec(block))?.[1] || ''
   ).trim();
 
+const extractCategories = (block) => {
+  const cats = [];
+  const re = /<category(?:\s[^>]*)?(?:\/>|>([\s\S]*?)<\/category>)/gi;
+  for (let m; (m = re.exec(block)); ) {
+    if (m[1]) {
+      const val = m[1].trim();
+      const unwrapped = val.startsWith('<![CDATA[') ? val.slice(9, val.lastIndexOf(']]>') >>> 0) : val;
+      const clean = cleanHtml(unwrapped);
+      if (clean) cats.push(clean);
+    } else {
+      const term = /term=["']([^"']+)["']/i.exec(m[0])?.[1];
+      if (term) cats.push(decode(term).trim());
+    }
+  }
+  return cats;
+};
+
 export function parseFeedXml(xml, limit = PER_FEED) {
   const name = !/<item[\s>]/i.test(xml) && /<entry[\s>]/i.test(xml) ? 'entry' : 'item';
   const openRe = new RegExp(`<${name}(?:\\s[^>]*)?>`, 'gi');
@@ -86,9 +131,52 @@ export function parseFeedXml(xml, limit = PER_FEED) {
       link,
       rawDate: tag(block, 'pubDate') || tag(block, 'dc:date') || tag(block, 'published') || tag(block, 'updated'),
       summary: cleanHtml(tag(block, 'description') || tag(block, 'summary') || tag(block, 'content:encoded') || tag(block, 'content')).slice(0, 220),
+      categories: extractCategories(block),
     });
   }
   return out;
+}
+
+export function classifyCluster(items) {
+  const scores = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
+
+  for (const it of items) {
+    const link = norm(it.link || '');
+    for (const [cat, re] of URL_RULES) {
+      if (re.test(link)) {
+        scores[cat] += 5;
+        break;
+      }
+    }
+
+    for (const rawTag of it.categories || []) {
+      const cleanTag = norm(rawTag);
+      for (const [cat, re] of TAG_RULES) {
+        if (re.test(cleanTag)) {
+          scores[cat] += 4;
+          break;
+        }
+      }
+    }
+
+    const titleNorm = norm(it.title || '');
+    const summaryNorm = norm(it.summary || '');
+    for (const [cat, re] of KEYWORD_RULES) {
+      const titleHits = titleNorm.match(re)?.length || 0;
+      const summaryHits = summaryNorm.match(re)?.length || 0;
+      scores[cat] += Math.min(titleHits, 3) * 2 + Math.min(summaryHits, 2);
+    }
+  }
+
+  let best = 'brasil';
+  let bestScore = 0;
+  for (const cat of CATEGORIES) {
+    if (scores[cat] > bestScore) {
+      bestScore = scores[cat];
+      best = cat;
+    }
+  }
+  return best;
 }
 
 function extractTokens(title) {
@@ -185,7 +273,7 @@ export async function fetchAndClusterNews() {
     }
   }
 
-  const stories = clusters
+  const allStories = clusters
     .map((c) => {
       const bySource = new Map();
       for (const it of c.items) if (!bySource.has(it.source)) bySource.set(it.source, it);
@@ -198,11 +286,28 @@ export async function fetchAndClusterNews() {
         link: lead.link,
         date: new Date(Math.max(...c.items.map((i) => i.date))).toISOString(),
         score: sources.length,
+        category: classifyCluster(c.items),
         sources: sources.map((s) => ({ name: s.source, title: s.title, link: s.link })),
       };
     })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 150);
+    .sort((a, b) => b.score - a.score || b.date.localeCompare(a.date));
+
+  const selected = new Set();
+  for (const cat of CATEGORIES) {
+    let count = 0;
+    for (const s of allStories) {
+      if (s.category === cat) {
+        selected.add(s);
+        if (++count >= MIN_PER_CATEGORY) break;
+      }
+    }
+  }
+  for (const s of allStories) {
+    if (selected.size >= MAX_STORIES) break;
+    selected.add(s);
+  }
+
+  const stories = [...selected].sort((a, b) => b.score - a.score || b.date.localeCompare(a.date));
 
   return { updatedAt: new Date().toISOString(), stories };
 }

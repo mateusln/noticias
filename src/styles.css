@@ -50,6 +50,86 @@ header {
   color: var(--text-primary);
 }
 
+.listen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.listen-btn:hover {
+  background-color: var(--hover-bg);
+  border-color: var(--text-secondary);
+}
+
+.listen-btn.is-playing {
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg);
+}
+
+/* Navegação por categorias */
+.category-nav {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.category-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.category-tab {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.category-tab:hover {
+  color: var(--text-primary);
+  background-color: var(--hover-bg);
+}
+
+.category-tab.is-active {
+  color: var(--bg);
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+.story-category {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
 /* Lista de Manchetes */
 .news-list {
   list-style: none;
@@ -57,6 +137,11 @@ header {
 
 .news-item {
   border-bottom: 1px solid var(--border);
+}
+
+.news-item.is-playing {
+  background-color: var(--hover-bg);
+  box-shadow: inset 2px 0 0 var(--text-primary);
 }
 
 .news-trigger {
@@ -190,6 +275,10 @@ header {
 @media (max-width: 480px) {
   .container {
     padding: 40px 20px 64px;
+  }
+
+  .category-nav {
+    justify-content: flex-start;
   }
 
   .headline {
